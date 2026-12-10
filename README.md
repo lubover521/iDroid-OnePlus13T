@@ -1,3 +1,34 @@
+# iDroid 一加 13T 适配版
+
+> 本仓库是 [tiann/iDroid](https://github.com/tiann/iDroid) 的 fork，针对**一加 13T（PKX110，骁龙 8 Elite / SM8750，Adreno 830，ColorOS）**做适配与修复。基于 iDroid，非官方项目。
+
+## 这是什么
+
+iDroid 在普通安卓 App 里原生运行未修改的 iOS 用户空间（launchd、两百多个守护进程、SpringBoard 直到主屏幕），无需 root、不刷机、也不是虚拟机：iOS 代码直接在手机的 arm64 CPU 上执行，由一个叫 `ikernel` 的程序冒充 XNU 内核，拦截并翻译系统调用。仓库不含任何苹果软件，固件由 App 从苹果服务器下载（约 11GB），需要 50GB 空闲存储和 8GB 内存。
+
+## 与上游的区别
+
+- 包名改为 `io.github.lubover521.idroid`，应用名「iDroid (13T fork)」，图标改色（按上游 [TRADEMARKS.md](TRADEMARKS.md) 的要求）
+- 使用本 fork 自己的签名密钥（仓库 secret `ANDROID_KEYSTORE`），新构建可直接覆盖安装，不必卸载重下固件
+- 应用内更新检查指向本仓库
+- 针对一加 13T / ColorOS 的修复（进行中，见 [FORK-NOTES.md](FORK-NOTES.md)）
+
+## 当前状态（2026-12-10）
+
+- ✅ 能进入 iOS 主屏幕
+- ⚠️ 已知问题：整体掉帧严重、操作几下可能完全卡死（同为骁龙 8 Elite 的机型也有报告，见上游 [#78](https://github.com/tiann/iDroid/issues/78)、[#88](https://github.com/tiann/iDroid/issues/88)、[#89](https://github.com/tiann/iDroid/issues/89)）；iOS 边缘手势与安卓全面屏手势冲突，底部上滑可能直接回到安卓桌面（iOS 在后台继续运行，切回即可）
+- 🔧 适配优先级：先修卡顿，其次加三大金刚键导航栏（返回 / 主页 / 多任务）
+
+## 构建与安装
+
+推送到 `main` 后，GitHub Actions 会在 Mac runner 上自动构建完整 APK，到对应 run 页面底部的 Artifacts 下载 ZIP，解压安装即可。首次启动按引导完成设备检查、后台运行设置（ColorOS 需允许自启动和后台运行、关闭电池优化、最近任务上锁），然后下载固件并准备系统。出问题时长按图标 → Settings → Share logs 导出日志。
+
+## 说明
+
+iOS、iPhone 是 Apple Inc. 的商标，Android 是 Google LLC 的商标；本项目与 Apple、Google 无关。以下为上游 README 原文。
+
+---
+
 # iDroid
 
 iDroid runs the user space of an unmodified iOS firmware on Android: launchd, about two

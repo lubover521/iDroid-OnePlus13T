@@ -822,6 +822,7 @@ trap::Sys kill(trap::Ctx& c, const uint64_t* a) {
   int32_t gpid = static_cast<int32_t>(a[0]);
   int sig = darwin_signal_to_linux(static_cast<int>(a[1]));
   pid_t hpid;
+  char target_path[sizeof(Proc::path)] = {};
   {
     shm::Hold h(g->lock);
     if (gpid <= 0) {
@@ -831,7 +832,13 @@ trap::Sys kill(trap::Ctx& c, const uint64_t* a) {
     Proc* p = by_pid(gpid);
     if (!p) return trap::Sys::fail(d::ESRCH_);
     hpid = p->host_pid;
+    snprintf(target_path, sizeof target_path, "%s", p->path);
   }
+  // Always logged, not only under --log missing: a guest SIGKILL is how an app ends
+  // without notice, and whose hand it was (RunningBoard, launchd) is the first question.
+  if (sig == SIGKILL)
+    logf("ikernel: pid %d (%s) kills pid %d (%s) with SIGKILL", self().pid, self().path, gpid,
+         target_path);
   if (sig == 0) return trap::Sys::ok();
   if (sig == SIGCONT) {
     // Also releases a child held by POSIX_SPAWN_START_SUSPENDED.

@@ -62,7 +62,17 @@ public final class MainActivity extends Activity {
      * synthetic iOS gestures (PanelView), since Android keeps the bottom swipe for itself
      * and iOS would otherwise have no way Home from inside an app.
      */
+    /** The bar can be turned off in Settings once iOS's own AssistiveTouch is usable. */
+    static boolean navBarEnabled(android.content.Context c) {
+        return c.getSharedPreferences("fork", MODE_PRIVATE).getBoolean("nav_bar", true);
+    }
+
+    static void setNavBarEnabled(android.content.Context c, boolean on) {
+        c.getSharedPreferences("fork", MODE_PRIVATE).edit().putBoolean("nav_bar", on).apply();
+    }
+
     private android.view.View withNavBar(PanelView panel) {
+        if (!navBarEnabled(this)) return panel;
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
         root.addView(panel, new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,

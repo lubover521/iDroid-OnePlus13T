@@ -52,6 +52,10 @@ final class Kernel {
         cmd.add(BatteryLink.socketPath(c).getPath());
         GuestFiles.install(c, new File(home, "root"));  // the speaker's driver, the app installer, an 8-bit framebuffer
         cmd.addAll(Gpu.start(c, home));  // hardware rendering, where the GPU's host starts
+        // This fork defaults to logging unimplemented traps/MIG routines: a third-party
+        // app crashing on a nil service result is invisible without it (CoolMarket).
+        cmd.add("--log");
+        cmd.add("missing");
         cmd.addAll(lines(new File(home, "ikernel.args")));
         java.util.List<String> program = lines(new File(home, "ikernel.run"));
         if (program.isEmpty()) cmd.add("/sbin/launchd"); else cmd.addAll(program);

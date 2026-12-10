@@ -145,6 +145,8 @@ public final class SettingsActivity extends Activity {
         logsDetail = row(g, getString(R.string.settings_logs), getString(R.string.settings_logs_detail), v -> shareLogs());
         if (collecting) logsDetail.setText(R.string.logs_collecting);
         g = group(null);
+        row(g, "三大金刚键导航栏", MainActivity.navBarEnabled(this) ? "开（重启 App 生效）" : "关（重启 App 生效）",
+                v -> { MainActivity.setNavBarEnabled(this, !MainActivity.navBarEnabled(this)); render(); });
         row(g, getString(R.string.settings_about), null, v -> go(Page.ABOUT));
         row(g, getString(R.string.settings_licenses), null, v -> go(Page.LICENSES));
     }

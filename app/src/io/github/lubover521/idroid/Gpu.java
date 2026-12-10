@@ -58,7 +58,10 @@ final class Gpu {
             List<String> cmd = new ArrayList<>();
             cmd.add(host.getPath());
             List<String> flags = Kernel.lines(new File(home, "gpu-host.args"));
-            if (flags.isEmpty()) cmd.add("-v"); else cmd.addAll(flags);
+            // This fork defaults to --trace while the Settings freeze on the 13T is being
+            // diagnosed: a line for each command buffer, so the log shows where submission
+            // and completion stop. Drop it once the freeze is understood.
+            if (flags.isEmpty()) { cmd.add("-v"); cmd.add("--trace"); } else cmd.addAll(flags);
             Collections.addAll(cmd, "--display", libs + "/libidroidrelay.so", SOCKET);
             ProcessBuilder b = new ProcessBuilder(cmd)
                     .directory(dir)

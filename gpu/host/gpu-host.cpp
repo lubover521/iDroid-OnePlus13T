@@ -1150,7 +1150,26 @@ class Host {
       c.calls++;
     }
     const auto began = std::chrono::steady_clock::now();
+    // A watchdog for a call that does not come back: note_call only ever sees returned
+    // calls, so a dispatch hung waiting for the device (a block release, a pipeline
+    // create) is invisible in the log while the guest's compositor stalls behind it.
+    // WaitCompletions is exempt: waiting is its job, and it has its own watchdog.
+    auto returned = std::make_shared<std::atomic<bool>>(false);
+    if (rq.selector != kRgfxAccelMethodWaitCompletions) {
+      const std::string name = c.name;
+      const uint32_t op = rq.op, selector = rq.selector;
+      std::thread([this, returned, name, op, selector] {
+        for (int waited = 2; !returned->load(); waited += 5) {
+          std::this_thread::sleep_for(std::chrono::seconds(waited == 2 ? 2 : 5));
+          if (returned->load()) break;
+          say("call-watchdog: %s op %u selector %#x still in dispatch after %d s", name.c_str(), op,
+              selector, waited);
+          if (waited == 2) dump();
+        }
+      }).detach();
+    }
     int32_t r = dispatch(c, fd, rq, struct_in, rp, struct_out);
+    returned->store(true);
     const uint64_t took =
         std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - began).count();
     std::lock_guard<std::mutex> hold(lock_);

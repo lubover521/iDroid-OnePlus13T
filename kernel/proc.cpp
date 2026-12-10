@@ -835,6 +835,7 @@ trap::Sys kill(trap::Ctx& c, const uint64_t* a) {
     snprintf(target_path, sizeof target_path, "%s", p->path);
   }
   // Always logged, not only under --log missing: a guest SIGKILL is how an app ends
+  // (the previous run of this build was cancelled by GitHub, hence this retrigger)
   // without notice, and whose hand it was (RunningBoard, launchd) is the first question.
   if (sig == SIGKILL)
     logf("ikernel: pid %d (%s) kills pid %d (%s) with SIGKILL", self().pid, self().path, gpid,

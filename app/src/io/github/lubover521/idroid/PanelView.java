@@ -458,6 +458,48 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         }
     }
 
+    // ---- the navigation bar's gestures (this fork) ----
+    //
+    // Android's bottom swipe is the system's own (Home), so iOS never sees the swipe that
+    // goes Home or opens the app switcher, and a back with no gesture does nothing. The
+    // bar MainActivity puts under the panel answers with synthetic fingers instead: the
+    // same mechanism as the back swipe above, replayed whole.
+
+    /** A synthetic finger from (x0, y0) to (x1, y1) on the panel, 0..1, held at the end. */
+    private void swipe(float x0, float y0, float x1, float y1, long holdMs) {
+        if (!showsIos() || backFinger >= 0) return;
+        int f = fingerOf(SYNTHETIC, true);
+        if (f < 0) return;
+        backFinger = f;  // one synthetic finger at a time, the back swipe's slot discipline
+        backEnding = true;
+        final int steps = 8;
+        link.touch(0, f, PanelLink.DOWN, x0, y0);
+        for (int s = 1; s <= steps; ++s) {
+            final int step = s;
+            postDelayed(() -> {
+                if (backFinger != f || !backHeld()) return;
+                link.touch(0, f, PanelLink.MOVE,
+                        x0 + (x1 - x0) * step / steps, y0 + (y1 - y0) * step / steps);
+            }, s * BACK_END_STEP_MS);
+        }
+        postDelayed(() -> {
+            if (backFinger != f || !backHeld()) return;
+            link.touch(0, f, PanelLink.UP, x1, y1);
+            pointerOfFinger[f] = -1;
+            backFinger = -1;
+            backEnding = false;
+        }, steps * BACK_END_STEP_MS + holdMs);
+    }
+
+    /** The bar's back: the left-edge swipe in, whole. */
+    void navBack() { swipe(0f, 0.5f, BACK_COMMIT_X, 0.5f, 0); }
+
+    /** The bar's Home: the bottom swipe up, whole. */
+    void navHome() { swipe(0.5f, 1f, 0.5f, 0.55f, 0); }
+
+    /** The bar's recents: the bottom swipe up, held, as the app switcher asks. */
+    void navRecents() { swipe(0.5f, 1f, 0.5f, 0.6f, 600); }
+
     /** iOS is on the panel, to take a back gesture. */
     boolean showsIos() {
         if (link == null || !panelOn || waking) return false;

@@ -43,7 +43,7 @@ public final class MainActivity extends Activity {
         link = new PanelLink(panel);
         panel.setLink(link);
         homeReady = new HomeReady(this, panel);
-        setContentView(panel);
+        setContentView(withNavBar(panel));
         if (android.os.Build.VERSION.SDK_INT >= 34) followBackGestures();
         else if (android.os.Build.VERSION.SDK_INT >= 33) takeBack();
         if (savedInstanceState == null) Installer.handle(this, getIntent());  // IPA files (InstallActivity)
@@ -56,9 +56,43 @@ public final class MainActivity extends Activity {
         Installer.handle(this, intent);
     }
 
-    /** A back with no gesture to follow: nothing on iOS; with no iOS on the panel, out of the app. */
+    /**
+     * The panel with this fork's navigation bar under it: back, Home and recents as
+     * synthetic iOS gestures (PanelView), since Android keeps the bottom swipe for itself
+     * and iOS would otherwise have no way Home from inside an app.
+     */
+    private android.view.View withNavBar(PanelView panel) {
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(panel, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
+        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(0xE61A1A1A);
+        String[] labels = {"返回", "主页", "多任务"};
+        Runnable[] actions = {panel::navBack, panel::navHome, panel::navRecents};
+        for (int i = 0; i < labels.length; ++i) {
+            android.widget.Button b = new android.widget.Button(this);
+            b.setText(labels[i]);
+            b.setTextColor(0xFFFFFFFF);
+            b.setBackgroundColor(0x00000000);
+            final Runnable action = actions[i];
+            b.setOnClickListener(v -> action.run());
+            bar.addView(b, new android.widget.LinearLayout.LayoutParams(
+                    0, android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+        int height = Math.round(56 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout.LayoutParams at = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, height,
+                android.view.Gravity.BOTTOM);
+        root.addView(bar, at);
+        return root;
+    }
+
+    /** A back with no gesture to follow: the bar's back on iOS; with no iOS, out of the app. */
     private void backWithoutGesture() {
-        if (!panel.showsIos()) moveTaskToBack(true);
+        if (panel.showsIos()) panel.navBack();
+        else moveTaskToBack(true);
     }
 
     /**

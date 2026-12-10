@@ -822,7 +822,7 @@ trap::Sys kill(trap::Ctx& c, const uint64_t* a) {
   int32_t gpid = static_cast<int32_t>(a[0]);
   int sig = darwin_signal_to_linux(static_cast<int>(a[1]));
   pid_t hpid;
-  char target_path[sizeof(Proc::path)] = {};
+  char target_path[256] = {};  // Proc::path's size
   {
     shm::Hold h(g->lock);
     if (gpid <= 0) {

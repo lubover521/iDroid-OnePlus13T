@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.panel;
+package io.github.lubover521.idroid;
 
 import android.view.Surface;
 

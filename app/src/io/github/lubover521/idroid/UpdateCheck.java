@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.panel;
+package io.github.lubover521.idroid;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -31,7 +31,9 @@ import java.util.Locale;
  * browser: Android installs it over this one (same signing key).
  */
 final class UpdateCheck {
-    static final String REPO = "tiann/iDroid";
+    // This fork's builds are signed with the fork's own key, so updates must come from
+    // the fork's releases, not upstream's (whose APK cannot install over this one).
+    static final String REPO = "lubover521/iDroid";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String PREFS = "update", SKIPPED = "skipped", LATER = "later-version", LATER_UNTIL = "later-until";
     private static final long LATER_FOR = 24 * 3600 * 1000L;

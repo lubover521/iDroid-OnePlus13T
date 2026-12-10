@@ -1598,9 +1598,51 @@ class Host {
       case kRgfxAccelMethodWaitCompletions: {
         if ((n_in != 1 && n_in != 2) || n_out != 1) return kIOReturnBadArgument;
         std::unique_lock<std::mutex> hold(lock_);
+        const auto wait_began = std::chrono::steady_clock::now();
+        bool watchdog_said = false;
         while (c.wakes == in[0] && !c.closed) {
-          changed_.wait_for(hold, std::chrono::milliseconds(200));
-          if (c.wakes == in[0] && !c.closed && peer_gone(fd)) break;
+          changed_.wait_for(hold, std::chrono::milliseconds(50));
+          if (c.wakes != in[0] || c.closed) break;
+          // The service thread looks at the queues' rings only when the device raises its
+          // interrupt. On some drivers (Adreno) that interrupt can be lost, or never raised
+          // for a completion that did land in the ring, and the guest then sleeps here
+          // while the GPU sits idle. Look again ourselves: the service thread's own scan,
+          // for this client alone, under the same lock.
+          bool woke = false;
+          for (Queue& q : c.queues) {
+            volatile uint8_t* complete = region_ + q.create.complete_offset;
+            uint64_t producer = load64(complete + kProducer);
+            if (producer == q.last_producer) continue;
+            woke |= note_completed(c, q, complete, producer);
+            q.last_producer = producer;
+            if (producer != load64(complete + kConsumer)) {
+              c.wakes++;
+              woke = true;
+            }
+          }
+          const long long waited_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                          std::chrono::steady_clock::now() - wait_began)
+                                          .count();
+          if (woke) {
+            if (waited_ms >= 1000)
+              say("wait-completions: recheck woke %s after %lld ms (a completion sat in the "
+                  "ring with no interrupt)",
+                  c.name.c_str(), waited_ms);
+            changed_.notify_all();
+            break;
+          }
+          if (!watchdog_said && waited_ms >= 2000) {
+            watchdog_said = true;
+            for (Queue& q : c.queues) {
+              volatile uint8_t* complete = region_ + q.create.complete_offset;
+              say("wait-completions: %s still waiting after %lld ms: queue producer %llu "
+                  "consumer %llu last seen %llu completed seq %llu",
+                  c.name.c_str(), waited_ms, (unsigned long long)load64(complete + kProducer),
+                  (unsigned long long)load64(complete + kConsumer),
+                  (unsigned long long)q.last_producer, (unsigned long long)q.completed);
+            }
+          }
+          if (peer_gone(fd)) break;
         }
         out[0] = c.wakes;
         if (c.closed) return kIOReturnNotOpen;

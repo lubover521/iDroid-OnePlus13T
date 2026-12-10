@@ -33,7 +33,7 @@ import java.util.Locale;
 final class UpdateCheck {
     // This fork's builds are signed with the fork's own key, so updates must come from
     // the fork's releases, not upstream's (whose APK cannot install over this one).
-    static final String REPO = "lubover521/iDroid";
+    static final String REPO = "lubover521/iDroid-OnePlus13T";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String PREFS = "update", SKIPPED = "skipped", LATER = "later-version", LATER_UNTIL = "later-until";
     private static final long LATER_FOR = 24 * 3600 * 1000L;
